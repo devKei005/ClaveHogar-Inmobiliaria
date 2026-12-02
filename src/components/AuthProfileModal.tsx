@@ -296,26 +296,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     }
   };
 
-  const handleClearOptionalProfileData = async () => {
-    setProfAddress('');
-    setProfDni('');
-    setProfAgency('');
-    setProfBio('');
-    setProfPhotoUrl('');
-    setBusy(true);
-    try {
-      await onUpdateProfile({
-        address: '',
-        dni: '',
-        agencyName: '',
-        bio: '',
-        photoUrl: '',
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const isOfficialDemoUser = currentUser
     ? Object.values(DEMO_ROLE_EMAILS).includes(currentUser.email.toLowerCase())
     : false;
@@ -866,56 +846,45 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                     {busy ? 'Guardando...' : 'Guardar Datos Personales'}
                   </button>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D5BFA0]">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleClearOptionalProfileData}
-                      className="px-3 py-1.5 text-[11px] font-semibold text-[#173B43] bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm hover:bg-[#D5BFA0]/40 transition-colors"
-                    >
-                      Limpiar datos opcionales
-                    </button>
-
-                    {!isOfficialDemoUser && onDeleteOwnProfile && (
-                      <>
-                        {!confirmDeleteAccount ? (
+                  {!isOfficialDemoUser && onDeleteOwnProfile && (
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#D5BFA0]">
+                      {!confirmDeleteAccount ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteAccount(true)}
+                          className="px-3 py-1.5 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-300 rounded-sm hover:bg-red-100 transition-colors"
+                        >
+                          Eliminar mi perfil
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteAccount(true)}
-                            className="px-3 py-1.5 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-300 rounded-sm hover:bg-red-100 transition-colors"
+                            disabled={busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              try {
+                                await onDeleteOwnProfile();
+                                onClose();
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-sm"
                           >
-                            Eliminar mi perfil
+                            Confirmar baja
                           </button>
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={async () => {
-                                setBusy(true);
-                                try {
-                                  await onDeleteOwnProfile();
-                                  onClose();
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                              className="px-2.5 py-1 text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-sm"
-                            >
-                              Confirmar baja
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteAccount(false)}
-                              className="px-2 py-1 text-[11px] text-[#173B43] underline"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAccount(false)}
+                            className="px-2 py-1 text-[11px] text-[#173B43] underline"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </form>
             </div>

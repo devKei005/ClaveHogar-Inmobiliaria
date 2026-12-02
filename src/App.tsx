@@ -3373,6 +3373,114 @@ export default function App() {
     return claims.filter((c) => c.reporterId === currentUser.uid);
   }, [claims, currentUser]);
 
+  const notificationPanelCardClass =
+    'bg-white text-[#303638] border-2 border-[#173B43]/30 ring-1 ring-[#173B43]/15 rounded-2xl shadow-[0_24px_60px_-12px_rgba(23,59,67,0.38),0_10px_24px_-6px_rgba(0,0,0,0.22)] p-3.5 sm:p-4 space-y-3';
+
+  const renderNotificationsPanelContent = () => (
+    <>
+      <div className="flex items-center justify-between border-b border-[#D5BFA0] pb-2.5">
+        <div>
+          <span className="text-xs uppercase tracking-wider font-bold text-[#173B43] block">
+            Mis Notificaciones ({myNotifications.length})
+          </span>
+          <span className="text-[10px] text-[#303638]/70">
+            Tocá cualquier cartel para ir directamente a esa sección
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNotifDropdown(false)}
+          aria-label="Cerrar notificaciones"
+          title="Cerrar notificaciones"
+          className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-300 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4 stroke-[2.5]" />
+        </button>
+      </div>
+      {myNotifications.length === 0 ? (
+        <p className="text-xs text-[#303638]/70 py-4 text-center">
+          No tenés notificaciones recientes.
+        </p>
+      ) : (
+        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          {myNotifications.slice(0, 12).map((n) => {
+            const lowerTitle = n.title.toLowerCase();
+            const isRejectedOrError =
+              n.type === 'warning' ||
+              lowerTitle.includes('rechaza') ||
+              lowerTitle.includes('cancel');
+            const isPendingOrReview =
+              lowerTitle.includes('pendiente') ||
+              lowerTitle.includes('revisión') ||
+              lowerTitle.includes('solicitud');
+            const isSuccess =
+              n.type === 'success' ||
+              lowerTitle.includes('aprobada') ||
+              lowerTitle.includes('confirmada') ||
+              lowerTitle.includes('asignado');
+
+            const cardColorClass = isRejectedOrError
+              ? 'bg-red-50 border-red-300 hover:border-red-500'
+              : isSuccess
+              ? 'bg-[#F8F6F1] border-[#D5BFA0] hover:border-[#173B43]'
+              : isPendingOrReview
+              ? 'bg-amber-50 border-amber-300 hover:border-amber-500'
+              : 'bg-[#F8F6F1] border-[#D5BFA0] hover:border-[#173B43]';
+
+            const titleColorClass = isRejectedOrError
+              ? 'text-red-800'
+              : isSuccess
+              ? 'text-[#173B43]'
+              : isPendingOrReview
+              ? 'text-amber-900'
+              : 'text-[#173B43]';
+
+            return (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => handleNotificationClick(n)}
+                className={`w-full text-left p-3 rounded-xl border text-xs space-y-1.5 transition-all cursor-pointer group ${cardColorClass}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {isRejectedOrError && (
+                      <XCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    )}
+                    {isSuccess && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                    )}
+                    {isPendingOrReview && !isSuccess && (
+                      <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+                    )}
+                    {!isRejectedOrError && !isSuccess && !isPendingOrReview && (
+                      <Info className="w-4 h-4 text-[#173B43] shrink-0" />
+                    )}
+                    <span className={`font-bold leading-snug ${titleColorClass}`}>
+                      {n.title}
+                    </span>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#303638]/60 group-hover:text-[#303638] group-hover:translate-x-0.5 transition-all mt-0.5" />
+                </div>
+                <p className="text-[#303638]/85 leading-snug">{n.message}</p>
+                <div className="flex items-center justify-between pt-0.5 text-[10px]">
+                  <span className="text-[#303638]/65 font-tabular">
+                    {n.createdAtIso.slice(0, 16).replace('T', ' ')}
+                  </span>
+                  <span className="font-semibold text-[#173B43] group-hover:underline">
+                    {n.targetClaimId
+                      ? `Ver Reclamo ${n.claimCode ? '#' + n.claimCode : ''} →`
+                      : 'Ir a la sección →'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className={activeSection === 'buscador_ia' ? "fixed inset-0 flex flex-col bg-[#FCFBF7] text-[#1F241F] overflow-hidden" : "min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F241F]"}>
       {/* =====================================================================
@@ -3558,107 +3666,10 @@ export default function App() {
                   </button>
 
                   {showNotifDropdown && (
-                    <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[70px] sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white text-[#303638] border-2 border-[#173B43]/30 ring-1 ring-[#173B43]/15 rounded-2xl shadow-[0_24px_60px_-12px_rgba(23,59,67,0.38),0_10px_24px_-6px_rgba(0,0,0,0.22)] p-3.5 sm:p-4 z-50 space-y-3">
-                      <div className="flex items-center justify-between border-b border-[#D5BFA0] pb-2.5">
-                        <div>
-                          <span className="text-xs uppercase tracking-wider font-bold text-[#173B43] block">
-                            Mis Notificaciones ({myNotifications.length})
-                          </span>
-                          <span className="text-[10px] text-[#303638]/70">
-                            Tocá cualquier cartel para ir directamente a esa sección
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowNotifDropdown(false)}
-                          aria-label="Cerrar notificaciones"
-                          title="Cerrar notificaciones"
-                          className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-300 transition-colors cursor-pointer"
-                        >
-                          <X className="w-4 h-4 stroke-[2.5]" />
-                        </button>
-                      </div>
-                      {myNotifications.length === 0 ? (
-                        <p className="text-xs text-[#303638]/70 py-4 text-center">
-                          No tenés notificaciones recientes.
-                        </p>
-                      ) : (
-                        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                          {myNotifications.slice(0, 12).map((n) => {
-                            const lowerTitle = n.title.toLowerCase();
-                            const isRejectedOrError =
-                              n.type === 'warning' ||
-                              lowerTitle.includes('rechaza') ||
-                              lowerTitle.includes('cancel');
-                            const isPendingOrReview =
-                              lowerTitle.includes('pendiente') ||
-                              lowerTitle.includes('revisión') ||
-                              lowerTitle.includes('solicitud');
-                            const isSuccess =
-                              n.type === 'success' ||
-                              lowerTitle.includes('aprobada') ||
-                              lowerTitle.includes('confirmada') ||
-                              lowerTitle.includes('asignado');
-
-                            const cardColorClass = isRejectedOrError
-                              ? 'bg-red-50 border-red-300 hover:border-red-500'
-                              : isSuccess
-                              ? 'bg-[#F8F6F1] border-[#D5BFA0] hover:border-[#173B43]'
-                              : isPendingOrReview
-                              ? 'bg-amber-50 border-amber-300 hover:border-amber-500'
-                              : 'bg-[#F8F6F1] border-[#D5BFA0] hover:border-[#173B43]';
-
-                            const titleColorClass = isRejectedOrError
-                              ? 'text-red-800'
-                              : isSuccess
-                              ? 'text-[#173B43]'
-                              : isPendingOrReview
-                              ? 'text-amber-900'
-                              : 'text-[#173B43]';
-
-                            return (
-                              <button
-                                key={n.id}
-                                type="button"
-                                onClick={() => handleNotificationClick(n)}
-                                className={`w-full text-left p-3 rounded-xl border text-xs space-y-1.5 transition-all cursor-pointer group ${cardColorClass}`}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    {isRejectedOrError && (
-                                      <XCircle className="w-4 h-4 text-red-600 shrink-0" />
-                                    )}
-                                    {isSuccess && (
-                                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                                    )}
-                                    {isPendingOrReview && !isSuccess && (
-                                      <Clock className="w-4 h-4 text-amber-700 shrink-0" />
-                                    )}
-                                    {!isRejectedOrError && !isSuccess && !isPendingOrReview && (
-                                      <Info className="w-4 h-4 text-[#173B43] shrink-0" />
-                                    )}
-                                    <span className={`font-bold leading-snug ${titleColorClass}`}>
-                                      {n.title}
-                                    </span>
-                                  </div>
-                                  <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#303638]/60 group-hover:text-[#303638] group-hover:translate-x-0.5 transition-all mt-0.5" />
-                                </div>
-                                <p className="text-[#303638]/85 leading-snug">{n.message}</p>
-                                <div className="flex items-center justify-between pt-0.5 text-[10px]">
-                                  <span className="text-[#303638]/65 font-tabular">
-                                    {n.createdAtIso.slice(0, 16).replace('T', ' ')}
-                                  </span>
-                                  <span className="font-semibold text-[#173B43] group-hover:underline">
-                                    {n.targetClaimId
-                                      ? `Ver Reclamo ${n.claimCode ? '#' + n.claimCode : ''} →`
-                                      : 'Ir a la sección →'}
-                                  </span>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
+                    <div
+                      className={`hidden sm:block sm:absolute sm:right-0 sm:top-auto sm:mt-2 sm:w-96 z-50 ${notificationPanelCardClass}`}
+                    >
+                      {renderNotificationsPanelContent()}
                     </div>
                   )}
                 </div>
@@ -3706,6 +3717,22 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* Mobile-only dark overlay behind notifications panel */}
+      {currentUser && showNotifDropdown && (
+        <>
+          <div
+            onClick={() => setShowNotifDropdown(false)}
+            className="sm:hidden fixed inset-0 z-[45] bg-[#1F241F]/55 transition-opacity"
+            aria-hidden="true"
+          />
+          <div
+            className={`sm:hidden fixed left-3 right-3 top-[70px] z-50 ${notificationPanelCardClass}`}
+          >
+            {renderNotificationsPanelContent()}
+          </div>
+        </>
+      )}
 
       <OfflineIndicator />
 

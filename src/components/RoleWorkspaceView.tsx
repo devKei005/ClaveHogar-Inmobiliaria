@@ -4688,16 +4688,16 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
           CLAIMS / RECLAMOS (Admin & User views, con 4 estados y filtros)
          ===================================================================== */}
       {(activeSubView === 'admin_reclamos' || activeSubView === 'reclamos_usuario') && (
-        <div className="bg-[#FCFBF7] border border-[#D5BFA0] rounded-sm p-4 sm:p-6 space-y-5 sm:space-y-6">
-          <div className="flex flex-col gap-4 border-b border-[#D5BFA0] pb-4">
+        <div className="bg-[#FCFBF7] border border-[#D5BFA0] rounded-sm p-3 sm:p-6 space-y-3.5 sm:space-y-6">
+          <div className="flex flex-col gap-2.5 sm:gap-4 border-b border-[#D5BFA0] pb-3 sm:pb-4">
             <div className="w-full">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-[#B86F52] font-semibold block">
+              <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#B86F52] font-semibold block">
                 Soporte y Reclamaciones
               </span>
-              <h2 className="text-xl sm:text-2xl font-serif-display font-semibold text-[#173B43]">
+              <h2 className="text-lg sm:text-2xl font-serif-display font-semibold text-[#173B43]">
                 Centro de Reclamos y Seguimiento
               </h2>
-              <p className="text-xs text-[#173B43]/75 mt-0.5">
+              <p className="hidden sm:block text-xs text-[#173B43]/75 mt-0.5">
                 {currentUser.role === 'administrador'
                   ? 'Gestioná los reclamos de los clientes, respondé en el chat interno, cambiá estados y registrá soluciones o motivos de desestimación.'
                   : 'Consultá tus reclamos, chateá con el administrador y seguí el historial y la solución de tus casos.'}
@@ -4746,11 +4746,11 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-6">
             {currentUser.role !== 'administrador' && (
               <form
                 onSubmit={handleClaimSubmit}
-                className="lg:col-span-4 space-y-3.5 bg-[#F8F6F1] p-4 sm:p-5 rounded-sm border border-[#D5BFA0] shadow-xs"
+                className="lg:col-span-4 space-y-2.5 sm:space-y-3.5 bg-[#F8F6F1] p-3 sm:p-5 rounded-sm border border-[#D5BFA0] shadow-xs"
               >
                 <div className="text-xs font-bold uppercase tracking-wider text-[#173B43]">
                   Enviar Nuevo Reclamo
@@ -4762,7 +4762,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                   <select
                     value={claimTargetType}
                     onChange={(e) => setClaimTargetType(e.target.value as ClaimTargetType)}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm"
+                    className="w-full px-3 py-1.5 sm:py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm"
                   >
                     <option value="publicacion">Sobre una Publicación de inmueble</option>
                     <option value="visita">Sobre una Visita programada</option>
@@ -4780,7 +4780,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                     value={claimSubject}
                     onChange={(e) => setClaimSubject(e.target.value)}
                     placeholder="Breve resumen del inconveniente..."
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm"
+                    className="w-full px-3 py-1.5 sm:py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm"
                   />
                 </div>
                 <div>
@@ -4788,17 +4788,17 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                     Descripción detallada
                   </label>
                   <textarea
-                    rows={4}
+                    rows={2}
                     required
                     value={claimDesc}
                     onChange={(e) => setClaimDesc(e.target.value)}
                     placeholder="Describí los detalles para que la administración pueda ayudarte..."
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm resize-y"
+                    className="w-full px-3 py-1.5 sm:py-2 text-xs bg-white border border-[#D5BFA0] rounded-sm resize-y sm:min-h-[84px]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 px-4 text-xs uppercase tracking-widest font-bold text-[#FCFBF7] bg-[#173B43] rounded-sm hover:bg-[#2c382d] transition-colors cursor-pointer"
+                  className="w-full py-2 sm:py-2.5 px-4 text-xs uppercase tracking-widest font-bold text-[#FCFBF7] bg-[#173B43] rounded-sm hover:bg-[#2c382d] transition-colors cursor-pointer"
                 >
                   Registrar Reclamo
                 </button>
@@ -4808,7 +4808,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
             <div
               className={`${
                 currentUser.role === 'administrador' ? 'lg:col-span-12' : 'lg:col-span-8'
-              } space-y-4`}
+              } space-y-2.5 sm:space-y-4`}
             >
               {(currentUser.role === 'administrador'
                 ? adminClaimFilter === 'pendientes'
@@ -4818,8 +4818,8 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                   : adminSolvedClaims
                 : claims.filter((c) => c.reporterId === currentUser.uid)
               ).length === 0 ? (
-                <div className="p-10 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm text-center space-y-2">
-                  <MessageSquare className="w-8 h-8 text-[#173B43]/50 mx-auto" />
+                <div className="p-6 sm:p-10 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm text-center space-y-2">
+                  <MessageSquare className="w-7 h-7 sm:w-8 sm:h-8 text-[#173B43]/50 mx-auto" />
                   <p className="text-sm font-semibold text-[#173B43]">
                     {currentUser.role === 'administrador'
                       ? adminClaimFilter === 'pendientes'
@@ -4851,24 +4851,24 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                   return (
                     <div
                       key={clm.id}
-                      className="p-4 sm:p-5 bg-white border border-[#D5BFA0] rounded-sm space-y-4 shadow-xs"
+                      className="p-3 sm:p-5 bg-white border border-[#D5BFA0] rounded-sm space-y-2 sm:space-y-4 shadow-xs"
                     >
-                      {/* Cabecera del reclamo */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#D5BFA0]/60 pb-3">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-bold font-tabular text-[#173B43] bg-[#F8F6F1] px-2.5 py-1 rounded-sm border border-[#D5BFA0]">
+                      {/* Cabecera del reclamo: en celular ID a la izquierda y estado a la derecha en la misma línea */}
+                      <div className="flex flex-row items-center justify-between gap-2 border-b border-[#D5BFA0]/60 pb-2 sm:pb-3">
+                        <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+                          <span className="font-bold font-tabular text-[#173B43] bg-[#F8F6F1] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-sm border border-[#D5BFA0] text-[11px] sm:text-xs shrink-0">
                             {claimCode}
                           </span>
-                          <span className="text-[#173B43]/75">
+                          <span className="hidden sm:inline text-[#173B43]/75">
                             Reportado por <strong className="text-[#1F241F]">{clm.reporterName}</strong>
                             {clm.reporterEmail && <span> · {clm.reporterEmail}</span>}
                           </span>
-                          <span className="uppercase text-[10px] bg-[#173B43]/10 text-[#173B43] px-2 py-0.5 rounded-sm font-semibold">
+                          <span className="hidden sm:inline-block uppercase text-[10px] bg-[#173B43]/10 text-[#173B43] px-2 py-0.5 rounded-sm font-semibold">
                             {getClaimCategoryLabel(clm.targetType)}
                           </span>
                         </div>
                         <span
-                          className={`inline-block text-[11px] uppercase tracking-wider font-bold px-3 py-1 rounded-sm border ${getClaimStatusBadgeClass(
+                          className={`inline-block shrink-0 text-[10px] sm:text-[11px] uppercase tracking-wider font-bold px-2 py-0.5 sm:px-3 sm:py-1 rounded-sm border ${getClaimStatusBadgeClass(
                             clm.status
                           )}`}
                         >
@@ -4877,46 +4877,54 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                       </div>
 
                       {/* Asunto y descripción */}
-                      <div className="space-y-1.5">
-                        <h3 className="text-base font-serif-display font-semibold text-[#1F241F]">
+                      <div className="space-y-1 sm:space-y-1.5">
+                        <h3 className="text-sm sm:text-base font-serif-display font-semibold text-[#1F241F] leading-snug">
                           {clm.subject}
                         </h3>
-                        <p className="text-xs text-[#173B43]/85 leading-relaxed bg-[#F8F6F1]/50 p-3 rounded-sm border border-[#D5BFA0]/40">
+                        <p
+                          className={`text-xs text-[#173B43]/85 leading-snug sm:leading-relaxed bg-[#F8F6F1]/50 p-2 sm:p-3 rounded-sm border border-[#D5BFA0]/40 ${
+                            isExpanded ? '' : 'line-clamp-3 sm:line-clamp-none'
+                          }`}
+                        >
                           {clm.description}
                         </p>
                       </div>
 
                       {/* Resolución / Solución / Desestimación si corresponde */}
                       {normStatus === 'solucionado' && clm.solutionDescription && (
-                        <div className="p-3.5 bg-[#F8F6F1] border-2 border-[#173B43] rounded-sm text-xs space-y-1">
-                          <div className="font-bold text-[#173B43] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 text-[#173B43]" />
-                            <span>Solución Aplicada por Administración:</span>
+                        <div className="p-2.5 sm:p-3.5 bg-[#F8F6F1] border sm:border-2 border-[#173B43] rounded-sm text-[11px] sm:text-xs space-y-0.5 sm:space-y-1">
+                          <div className="font-bold text-[#173B43] uppercase tracking-wider text-[10px] sm:text-[11px] flex items-center gap-1.5">
+                            <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#173B43] shrink-0" />
+                            <span className="sm:hidden">Solución Aplicada:</span>
+                            <span className="hidden sm:inline">Solución Aplicada por Administración:</span>
                           </div>
-                          <p className="text-[#173B43] leading-relaxed font-medium">
+                          <p
+                            className={`text-[#173B43] leading-snug sm:leading-relaxed font-medium ${
+                              isExpanded ? '' : 'line-clamp-2 sm:line-clamp-none'
+                            }`}
+                          >
                             {clm.solutionDescription}
                           </p>
                         </div>
                       )}
 
-
-
                       {/* Acciones de Administrador & Despliegue de Conversación / Historial */}
-                      <div className="pt-3 border-t border-[#D5BFA0]/70 flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
+                      <div className="pt-2 sm:pt-3 border-t border-[#D5BFA0]/70 flex flex-col gap-2 sm:gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <button
                               type="button"
                               onClick={() => setExpandedClaimId(isExpanded ? null : clm.id)}
-                              className="px-3 py-1.5 text-xs font-semibold text-[#173B43] bg-[#F8F6F1] border border-[#D5BFA0] hover:bg-[#D5BFA0]/40 rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                              className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-[#173B43] bg-[#F8F6F1] border border-[#D5BFA0] hover:bg-[#D5BFA0]/40 rounded-sm inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer"
                             >
-                              <MessageSquare className="w-3.5 h-3.5" />
-                              <span>Conversación e Historial ({clm.messages?.length || 0} msgs)</span>
+                              <MessageSquare className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                              <span className="sm:hidden">Chat ({clm.messages?.length || 0})</span>
+                              <span className="hidden sm:inline">Conversación e Historial ({clm.messages?.length || 0} msgs)</span>
                             </button>
                           </div>
 
                           {currentUser.role === 'administrador' && (
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                               {normStatus !== 'en_revision' && normStatus !== 'solucionado' && (
                                 <button
                                   type="button"
@@ -4925,9 +4933,10 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                                       await onUpdateClaimStatus(clm.id, 'en_revision', 'Reclamo puesto en revisión por administrador.');
                                     }
                                   }}
-                                  className="px-3 py-1.5 text-xs font-bold text-blue-900 bg-blue-50 border border-blue-300 hover:bg-blue-100 rounded-sm cursor-pointer"
+                                  className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold text-blue-900 bg-blue-50 border border-blue-300 hover:bg-blue-100 rounded-sm cursor-pointer"
                                 >
-                                  Poner en Revisión
+                                  <span className="sm:hidden">En revisión</span>
+                                  <span className="hidden sm:inline">Poner en Revisión</span>
                                 </button>
                               )}
 
@@ -4938,10 +4947,11 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                                     setResolveClaimModal(clm);
                                     setResolveDescDraft(clm.solutionDescription || '');
                                   }}
-                                  className="px-3 py-1.5 text-xs font-bold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer inline-flex items-center gap-1"
+                                  className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer inline-flex items-center gap-1"
                                 >
-                                  <Check className="w-3.5 h-3.5" />
-                                  Resolver (Solucionado)
+                                  <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                  <span className="sm:hidden">Resolver</span>
+                                  <span className="hidden sm:inline">Resolver (Solucionado)</span>
                                 </button>
                               )}
 
@@ -4953,10 +4963,11 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                                       await onUpdateClaimStatus(clm.id, 'pendiente', 'Reclamo reabierto por administración.', { reopenReason: 'Reabierto para revisión adicional' });
                                     }
                                   }}
-                                  className="px-3.5 py-1.5 text-xs font-bold text-amber-900 bg-amber-100 border border-amber-400 hover:bg-amber-200 rounded-sm cursor-pointer inline-flex items-center gap-1"
+                                  className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-bold text-amber-900 bg-amber-100 border border-amber-400 hover:bg-amber-200 rounded-sm cursor-pointer inline-flex items-center gap-1"
                                 >
-                                  <RotateCcw className="w-3.5 h-3.5" />
-                                  Reabrir Reclamo
+                                  <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                                  <span className="sm:hidden">Reabrir</span>
+                                  <span className="hidden sm:inline">Reabrir Reclamo</span>
                                 </button>
                               )}
                             </div>
@@ -4965,13 +4976,23 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
 
                         {/* Panel expandido con chat y línea de tiempo */}
                         {isExpanded && (
-                          <div className="mt-3 p-3 sm:p-4 bg-[#F8F6F1]/70 border border-[#D5BFA0] rounded-sm space-y-4">
+                          <div className="mt-2 sm:mt-3 p-2.5 sm:p-4 bg-[#F8F6F1]/70 border border-[#D5BFA0] rounded-sm space-y-3 sm:space-y-4">
+                            <div className="sm:hidden text-[11px] text-[#173B43]/80 pb-2 border-b border-[#D5BFA0]/50 flex flex-wrap items-center justify-between gap-1.5">
+                              <span>
+                                Reportado por <strong className="text-[#1F241F]">{clm.reporterName}</strong>
+                                {clm.reporterEmail ? ` · ${clm.reporterEmail}` : ''}
+                              </span>
+                              <span className="uppercase text-[10px] bg-[#173B43]/10 text-[#173B43] px-2 py-0.5 rounded-sm font-semibold">
+                                {getClaimCategoryLabel(clm.targetType)}
+                              </span>
+                            </div>
+
                             <div className="text-xs font-bold text-[#173B43] uppercase tracking-wider flex items-center gap-1.5">
                               <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                               Conversación interna del reclamo
                             </div>
 
-                            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                            <div className="space-y-2.5 max-h-64 sm:max-h-72 overflow-y-auto pr-1">
                               {(!clm.messages || clm.messages.length === 0) ? (
                                 <p className="text-xs text-[#173B43]/70 italic">
                                   No hay mensajes en la conversación todavía. Escribí abajo para responder.
