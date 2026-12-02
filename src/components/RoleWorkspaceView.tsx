@@ -2346,8 +2346,8 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
           SECCIÓN "MIS PROPIEDADES" DEL PROPIETARIO
          ===================================================================== */}
       {activeSubView === 'propietario_inmuebles' && canActAsOwner && (
-        <div className="card-floating bg-white border border-[#D5BFA0] rounded-2xl p-4 sm:p-8 space-y-5 sm:space-y-6 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D5BFA0]/60 pb-5">
+        <div className="card-floating bg-white border border-[#D5BFA0] rounded-2xl p-3.5 sm:p-8 space-y-4 sm:space-y-6 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D5BFA0]/60 pb-4 sm:pb-5">
             <div>
               <div className="flex items-center gap-1.5 mb-1">
                 <span className="text-[11px] uppercase tracking-[0.2em] text-[#C87955] font-semibold block">
@@ -2372,70 +2372,70 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
           </div>
 
           {/* 4 Métricas 100% Dinámicas calculadas a partir de datos reales (Cero hardcodeo) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-4 space-y-1 shadow-2xs">
-              <span className="text-[11px] text-[#303638]/75 font-semibold block">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-2.5 sm:p-4 space-y-1 shadow-2xs min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] text-[#303638]/75 font-semibold block truncate">
                 Inmuebles Activos
               </span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold font-tabular text-[#303638]">
+              <div className="flex items-baseline flex-nowrap gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-xl sm:text-2xl font-bold font-tabular text-[#303638] shrink-0 leading-none">
                   {myOwnedProperties.filter((p) => p.publicationStatus === 'aprobada').length}
                 </span>
-                <span className="text-xs text-[#303638]/70 font-medium">
+                <span className="text-[10.5px] sm:text-xs text-[#303638]/70 font-medium whitespace-nowrap truncate">
                   de {myOwnedProperties.length} en total
                 </span>
               </div>
             </div>
 
-            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-4 space-y-1 shadow-2xs">
-              <span className="text-[11px] text-[#303638]/75 font-semibold block">
+            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-2.5 sm:p-4 space-y-1 shadow-2xs min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] text-[#303638]/75 font-semibold block truncate">
                 Visitas Recibidas
               </span>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold font-tabular text-[#303638]">
+              <div className="flex items-center flex-nowrap gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-xl sm:text-2xl font-bold font-tabular text-[#303638] shrink-0 leading-none">
                   {ownerVisits.length}
                 </span>
                 {ownerVisits.length > 0 ? (
-                  <span className="text-[10px] font-bold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-2 py-0.5 rounded-full">
+                  <span className="text-[9.5px] sm:text-[10px] font-bold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap truncate">
                     {ownerVisits.filter((v) => v.status === 'confirmada').length} confirmadas
                   </span>
                 ) : (
-                  <span className="text-[10px] font-semibold text-[#303638]/60 bg-white/70 px-2 py-0.5 rounded-full border border-[#D5BFA0]">
+                  <span className="text-[9.5px] sm:text-[10px] font-semibold text-[#303638]/60 bg-white/70 px-1.5 sm:px-2 py-0.5 rounded-full border border-[#D5BFA0] whitespace-nowrap truncate">
                     Al día
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-4 space-y-1 shadow-2xs">
-              <span className="text-[11px] text-[#303638]/75 font-semibold block">
+            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-2.5 sm:p-4 space-y-1 shadow-2xs min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] text-[#303638]/75 font-semibold block truncate">
                 Consultas de Clientes
               </span>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold font-tabular text-[#303638]">
+              <div className="flex items-center flex-nowrap gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-xl sm:text-2xl font-bold font-tabular text-[#303638] shrink-0 leading-none">
                   {ownerInquiries.length}
                 </span>
                 {ownerInquiries.filter((i) => !i.reply && !i.messages?.some((m) => m.senderId === currentUser.uid)).length > 0 ? (
-                  <span className="text-[10px] font-bold text-[#C87955] bg-orange-100 border border-orange-300 px-2 py-0.5 rounded-full">
+                  <span className="text-[9.5px] sm:text-[10px] font-bold text-[#C87955] bg-orange-100 border border-orange-300 px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap truncate">
                     {ownerInquiries.filter((i) => !i.reply && !i.messages?.some((m) => m.senderId === currentUser.uid)).length} por responder
                   </span>
                 ) : (
-                  <span className="text-[10px] font-semibold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-2 py-0.5 rounded-full">
+                  <span className="text-[9.5px] sm:text-[10px] font-semibold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap truncate">
                     Respondidas
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-4 space-y-1 shadow-2xs">
-              <span className="text-[11px] text-[#303638]/75 font-semibold block">
+            <div className="bg-[#F8F6F1]/70 border-2 border-[#D5BFA0] rounded-xl p-2.5 sm:p-4 space-y-1 shadow-2xs min-w-0">
+              <span className="text-[10.5px] sm:text-[11px] text-[#303638]/75 font-semibold block truncate">
                 Operaciones y Ofertas
               </span>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold font-tabular text-[#303638]">
+              <div className="flex items-center flex-nowrap gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-xl sm:text-2xl font-bold font-tabular text-[#303638] shrink-0 leading-none">
                   {ownerOperations.length}
                 </span>
-                <span className="text-[10px] font-bold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-2 py-0.5 rounded-full">
+                <span className="text-[9.5px] sm:text-[10px] font-bold text-[#173B43] bg-[#D5BFA0]/30 border border-[#D5BFA0] px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap truncate">
                   {ownerOperations.filter((o) => o.status === 'concretada').length} concretadas
                 </span>
               </div>
@@ -2483,12 +2483,12 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                 return (
                   <div
                     key={prop.id}
-                    className="card-floating p-4 sm:p-6 bg-white border-2 border-[#D5BFA0] rounded-2xl space-y-4 shadow-sm"
+                    className="card-floating p-3 sm:p-6 bg-white border-2 border-[#D5BFA0] rounded-2xl space-y-3 sm:space-y-4 shadow-sm"
                   >
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      {/* Datos de la propiedad */}
-                      <div className="flex flex-col sm:flex-row items-start gap-3.5 sm:gap-4 min-w-0">
-                        <div className="relative w-full sm:w-32 h-44 sm:h-24 rounded-xl overflow-hidden bg-[#F8F6F1] border-2 border-[#D5BFA0] shrink-0">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+                      {/* Datos de la propiedad: en móvil imagen a la izquierda y descripción a la derecha */}
+                      <div className="flex flex-row items-start gap-3 sm:gap-4 min-w-0">
+                        <div className="relative w-24 h-24 sm:w-32 sm:h-24 rounded-xl overflow-hidden bg-[#F8F6F1] border-2 border-[#D5BFA0] shrink-0">
                           <img
                             src={resolvePropertyImageUrl(prop.images[0])}
                             alt={prop.title}
@@ -2500,27 +2500,27 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                             }}
                             className="w-full h-full object-cover"
                           />
-                          <span className="absolute bottom-1.5 left-1.5 bg-black/75 backdrop-blur-xs text-white text-[9px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1.5">
-                            <Camera className="w-3 h-3 text-white" />
+                          <span className="absolute bottom-1 left-1 sm:bottom-1.5 sm:left-1.5 bg-black/75 backdrop-blur-xs text-white text-[8px] sm:text-[9px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-md flex items-center gap-1 sm:gap-1.5">
+                            <Camera className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
                             <span>{prop.images.length || 1} fotos</span>
                           </span>
                         </div>
 
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                        <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
                             <span
-                              className={`inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border ${getPublicationStatusBadgeClass(
+                              className={`inline-flex items-center gap-1 text-[9px] sm:text-[10px] uppercase tracking-wider font-bold px-2 sm:px-2.5 py-0.5 rounded-full border leading-tight ${getPublicationStatusBadgeClass(
                                 prop.publicationStatus
                               )}`}
                             >
                               {prop.publicationStatus === 'aprobada' && (
-                                <CheckCircle2 className="w-3 h-3 text-[#173B43]" />
+                                <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#173B43] shrink-0" />
                               )}
                               {prop.publicationStatus === 'pendiente' && (
-                                <Clock className="w-3 h-3 text-amber-700" />
+                                <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-700 shrink-0" />
                               )}
                               {(prop.publicationStatus === 'rechazada' || prop.publicationStatus === 'suspendida') && (
-                                <XCircle className="w-3 h-3 text-red-700" />
+                                <XCircle className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-red-700 shrink-0" />
                               )}
                               {prop.publicationStatus === 'aprobada'
                                 ? 'Publicada (Aprobada)'
@@ -2528,17 +2528,17 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                                 ? 'En revisión (Pendiente de aprobación)'
                                 : 'Rechazada por administración'}
                             </span>
-                            <span className="text-xs font-tabular font-semibold text-[#303638] bg-[#F8F6F1] border border-[#D5BFA0] px-2.5 py-0.5 rounded-full">
+                            <span className="text-[10.5px] sm:text-xs font-tabular font-semibold text-[#303638] bg-[#F8F6F1] border border-[#D5BFA0] px-2 sm:px-2.5 py-0.5 rounded-full">
                               {prop.operationType.toUpperCase()} · {prop.currency}{' '}
                               {prop.price.toLocaleString()}
                             </span>
                           </div>
-                          <h3 className="text-lg sm:text-xl font-serif-display font-semibold text-[#303638]">
+                          <h3 className="text-sm sm:text-xl font-serif-display font-semibold text-[#303638] leading-snug line-clamp-2 sm:line-clamp-none">
                             {prop.title}
                           </h3>
-                          <div className="text-xs text-[#303638]/75 flex flex-wrap items-center gap-1.5">
+                          <div className="text-[11px] sm:text-xs text-[#303638]/75 flex flex-wrap items-center gap-1 sm:gap-1.5 leading-snug">
                             <span className="inline-flex items-center gap-1">
-                              <MapPin className="w-3.5 h-3.5 text-[#C87955]" />
+                              <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#C87955] shrink-0" />
                               <span>{prop.location}</span>
                             </span>
                             <span>·</span>
@@ -2547,10 +2547,8 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                             <span className="font-tabular font-medium">{prop.surface} m²</span>
                           </div>
 
-
-
                           {(prop.publicationStatus === 'rechazada' || prop.publicationStatus === 'suspendida') && prop.rejectionReason && (
-                            <div className="p-2.5 bg-red-50 border-l-4 border-red-600 text-xs text-red-900 font-medium rounded-r-xl">
+                            <div className="p-2 sm:p-2.5 bg-red-50 border-l-4 border-red-600 text-[11px] sm:text-xs text-red-900 font-medium rounded-r-xl">
                               <strong>Motivo de rechazo:</strong> {prop.rejectionReason}
                             </div>
                           )}
@@ -2558,7 +2556,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                       </div>
 
                       {/* Disponibilidad y Acciones del Propietario matching Image 2 */}
-                      <div className="flex flex-wrap items-end gap-3 self-start lg:self-center w-full lg:w-auto">
+                      <div className="flex flex-wrap items-end justify-between sm:justify-start gap-2.5 sm:gap-3 pt-2.5 border-t border-[#D5BFA0]/40 sm:pt-0 sm:border-t-0 self-start lg:self-center w-full lg:w-auto">
                         <div>
                           <label className="block text-[10px] uppercase tracking-wider text-[#303638]/60 mb-1 font-semibold">
                             Disponibilidad
@@ -2574,7 +2572,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                               onChange={(e) =>
                                 onUpdateAvailability(prop.id, e.target.value as AvailabilityStatus)
                               }
-                              className="px-3 py-2 text-xs font-medium bg-[#F8F6F1]/60 border border-[#D5BFA0] rounded-xl text-[#303638] focus:outline-none focus:border-[#173B43] cursor-pointer"
+                              className="px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-medium bg-[#F8F6F1]/60 border border-[#D5BFA0] rounded-xl text-[#303638] focus:outline-none focus:border-[#173B43] cursor-pointer"
                             >
                               <option value="disponible">Disponible</option>
                               <option value="reservada">Reservada</option>

@@ -307,8 +307,8 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1F241F]/65 p-0 sm:p-4 overflow-y-auto">
-      <div className="relative w-full max-w-6xl bg-[#FCFBF7] border border-[#D5BFA0] rounded-none sm:rounded-md overflow-hidden my-0 sm:my-8 h-full sm:h-auto max-h-full sm:max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-[60] flex items-stretch sm:items-center justify-center bg-[#FCFBF7] sm:bg-[#1F241F]/65 p-0 sm:p-4 overflow-hidden sm:overflow-y-auto">
+      <div className="relative w-full sm:max-w-6xl bg-[#FCFBF7] border-0 sm:border sm:border-[#D5BFA0] rounded-none sm:rounded-md overflow-hidden my-0 sm:my-8 h-[100dvh] sm:h-auto max-h-[100dvh] sm:max-h-[92vh] flex flex-col">
         {/* Top bar */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-3 sm:px-6 py-3 sm:py-4 bg-[#173B43] text-[#FCFBF7] shrink-0">
           <div className="order-1 flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs tracking-wider uppercase text-[#D5BFA0] min-w-0 truncate">
@@ -385,7 +385,7 @@ export const PropertyDetailModal: React.FC<PropertyDetailModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto p-4 sm:p-6 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+        <div className="overflow-y-auto flex-1 p-4 sm:p-6 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
           {/* Left column: Large Photography + Architectural Specs + Description (7 cols) */}
           <div className="lg:col-span-7 space-y-8">
             {/* Image Gallery */}

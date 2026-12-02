@@ -3558,7 +3558,7 @@ export default function App() {
                   </button>
 
                   {showNotifDropdown && (
-                    <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[70px] sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white text-[#303638] border border-[#D5BFA0] rounded-2xl shadow-xl p-3.5 sm:p-4 z-50 space-y-3">
+                    <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[70px] sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white text-[#303638] border-2 border-[#173B43]/30 ring-1 ring-[#173B43]/15 rounded-2xl shadow-[0_24px_60px_-12px_rgba(23,59,67,0.38),0_10px_24px_-6px_rgba(0,0,0,0.22)] p-3.5 sm:p-4 z-50 space-y-3">
                       <div className="flex items-center justify-between border-b border-[#D5BFA0] pb-2.5">
                         <div>
                           <span className="text-xs uppercase tracking-wider font-bold text-[#173B43] block">
