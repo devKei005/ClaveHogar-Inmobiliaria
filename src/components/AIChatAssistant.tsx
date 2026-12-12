@@ -4,6 +4,7 @@ import {
   RotateCcw,
   CheckCircle2,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   MapPin,
   Info,
@@ -40,13 +41,33 @@ interface AIChatAssistantProps {
 
 const CLARA_AVATAR_URL = 'https://framerusercontent.com/images/EZuuEf9dxVrkBeIz7bQp6oHcyI.jpg?width=1024&height=1024';
 
-const INITIAL_GREETING: ChatMessageItem = {
-  id: 'msg_welcome',
-  role: 'assistant',
-  content:
-    '¡Hola! Soy Clara, tu asesora inmobiliaria personal en ClaveHogar. Estoy para acompañarte como un agente de confianza.\n\nContame con tus propias palabras qué tipo de propiedad estás buscando (por ejemplo: si buscás comprar o alquilar, en qué localidad o barrio, qué presupuesto estimás y qué comodidades como pileta, jardín o cochera te interesan).',
-  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-};
+function createInitialGreeting(): ChatMessageItem {
+  return {
+    id: 'msg_welcome',
+    role: 'assistant',
+    content:
+      '¡Hola! Soy Clara, tu asesora inmobiliaria personal en ClaveHogar. Estoy para acompañarte como un agente de confianza.\n\nContame con tus propias palabras qué tipo de propiedad estás buscando (por ejemplo: si buscás comprar o alquilar, en qué localidad o barrio, qué presupuesto estimás y qué comodidades como pileta, jardín o cochera te interesan).',
+    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  };
+}
+
+function getOrCreateDeviceGuestId(): string {
+  const DEVICE_KEY = 'clavehogar_device_guest_id';
+  try {
+    const existing = localStorage.getItem(DEVICE_KEY);
+    if (existing && existing.trim()) {
+      return existing.trim();
+    }
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(DEVICE_KEY, generated);
+    return generated;
+  } catch {
+    return 'local_session';
+  }
+}
 
 export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
   properties,
@@ -57,7 +78,8 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
 }) => {
   const isOnline = useOnlineStatus();
   const [offlineSendWarning, setOfflineSendWarning] = useState(false);
-  const userKey = currentUser?.uid ? `user_${currentUser.uid}` : 'guest';
+  const [deviceGuestId] = useState<string>(() => getOrCreateDeviceGuestId());
+  const userKey = currentUser?.uid ? `user_${currentUser.uid}` : `guest_${deviceGuestId}`;
   const storageKeyHistory = `clavehogar_ai_chat_history_${userKey}`;
   const storageKeyCriteria = `clavehogar_ai_chat_criteria_${userKey}`;
 
@@ -69,7 +91,7 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return [INITIAL_GREETING];
+    return [createInitialGreeting()];
   });
 
   const [inputValue, setInputValue] = useState('');
@@ -89,8 +111,9 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Al cambiar el usuario logueado o pasar a invitado, recargar su historial correspondiente
+  // Al cambiar el usuario logueado o pasar a invitado local del dispositivo, recargar su historial correspondiente sin pisar el anterior
   const prevUserKeyRef = useRef(userKey);
+  const activeStorageKeyRef = useRef(storageKeyHistory);
   useEffect(() => {
     if (prevUserKeyRef.current !== userKey) {
       prevUserKeyRef.current = userKey;
@@ -101,10 +124,10 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
           if (Array.isArray(parsed) && parsed.length > 0) {
             setMessages(parsed);
           } else {
-            setMessages([INITIAL_GREETING]);
+            setMessages([createInitialGreeting()]);
           }
         } else {
-          setMessages([INITIAL_GREETING]);
+          setMessages([createInitialGreeting()]);
         }
 
         const savedCriteria = localStorage.getItem(storageKeyCriteria);
@@ -119,14 +142,16 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
           setCurrentCriteria({});
         }
       } catch {
-        setMessages([INITIAL_GREETING]);
+        setMessages([createInitialGreeting()]);
         setCurrentCriteria({});
       }
+      activeStorageKeyRef.current = storageKeyHistory;
     }
   }, [userKey, storageKeyHistory, storageKeyCriteria]);
 
-  // Persistir automáticamente el historial del usuario activo
+  // Persistir automáticamente el historial local del dispositivo/usuario activo
   useEffect(() => {
+    if (activeStorageKeyRef.current !== storageKeyHistory) return;
     try {
       if (messages.length > 0) {
         localStorage.setItem(storageKeyHistory, JSON.stringify(messages));
@@ -141,12 +166,13 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
     }
   }, [properties]);
 
-  // Persistir criterios acumulados del usuario activo
+  // Persistir criterios acumulados locales del dispositivo/usuario activo
   useEffect(() => {
+    if (activeStorageKeyRef.current !== storageKeyHistory) return;
     try {
       localStorage.setItem(storageKeyCriteria, JSON.stringify(currentCriteria));
     } catch {}
-  }, [currentCriteria, storageKeyCriteria]);
+  }, [currentCriteria, storageKeyHistory, storageKeyCriteria]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -329,9 +355,8 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
     setCurrentCriteria({});
     setMessages([
       {
-        ...INITIAL_GREETING,
+        ...createInitialGreeting(),
         id: `msg_welcome_${Date.now()}`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
     ]);
     setInputValue('');
@@ -351,7 +376,17 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
     <div className="w-full h-full min-h-0 flex flex-col bg-[#F8F6F1] overflow-hidden">
       {/* 1. Header Superior Full-Width Diferenciado del Nav */}
       <header className="bg-[#173B43] text-[#F4EFE6] border-b border-[#D5BFA0]/50 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-4 shrink-0 shadow-md">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onGoToCatalog}
+            className="sm:hidden p-2 min-h-[38px] min-w-[38px] flex items-center justify-center text-[#F4EFE6] hover:bg-white/10 rounded-lg transition-colors cursor-pointer shrink-0"
+            title="Volver al catálogo"
+            aria-label="Volver al catálogo"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+
           <div className="relative shrink-0">
             <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-full overflow-hidden bg-[#F8F6F1] flex items-center justify-center shadow-sm shrink-0">
               <img 
@@ -393,7 +428,7 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
           <button
             type="button"
             onClick={onGoToCatalog}
-            className="px-2.5 sm:px-3.5 py-2 min-h-[38px] text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-[#173B43] bg-[#F8F6F1] hover:bg-[#D6CBB8] rounded-sm transition-colors cursor-pointer shadow-xs whitespace-nowrap"
+            className="hidden sm:inline-flex px-3.5 py-2 min-h-[38px] text-xs uppercase tracking-wider font-semibold text-[#173B43] bg-[#F8F6F1] hover:bg-[#D6CBB8] rounded-sm transition-colors cursor-pointer shadow-xs whitespace-nowrap items-center"
           >
             Catálogo
           </button>
@@ -458,8 +493,8 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
       )}
 
       {/* 3. Área Principal de Mensajes en Pantalla Completa (Scrollable) */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-8 py-4 sm:py-6 w-full">
-        <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-8 py-3 sm:py-6 w-full">
+        <div className="max-w-4xl mx-auto space-y-3.5 sm:space-y-6">
           {messages.map((msg) => {
             const isUser = msg.role === 'user';
             return (
@@ -478,13 +513,13 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
                 )}
 
                 <div
-                  className={`space-y-3 min-w-0 w-full max-w-[90%] sm:max-w-[85%] ${
+                  className={`space-y-3 min-w-0 w-full max-w-[92%] sm:max-w-[85%] ${
                     isUser ? 'items-end' : 'items-start'
                   }`}
                 >
                   {/* Globo de Texto */}
                   <div
-                    className={`rounded-2xl p-3.5 sm:p-5 text-sm leading-relaxed transition-all break-words [overflow-wrap:anywhere] ${
+                    className={`rounded-2xl p-3 sm:p-5 text-sm leading-relaxed transition-all break-words [overflow-wrap:anywhere] ${
                       isUser
                         ? 'bg-[#173B43] text-white shadow-xs ml-auto'
                         : 'bg-white text-[#303638] border border-[#D5BFA0] shadow-2xs'

@@ -39,7 +39,7 @@ interface AuthProfileModalProps {
   }) => Promise<boolean>;
   onPasswordReset: (email: string) => Promise<void>;
   onUpdateProfile: (updated: Partial<UserProfile>) => Promise<void>;
-  onDeleteOwnProfile?: () => Promise<void>;
+  onDeleteOwnProfile?: () => Promise<boolean | void>;
   onEnableOwnerRole: () => Promise<void>;
   onQuickRoleLogin: (role: UserRole) => void;
 }
@@ -848,41 +848,14 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
 
                   {!isOfficialDemoUser && onDeleteOwnProfile && (
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#D5BFA0]">
-                      {!confirmDeleteAccount ? (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteAccount(true)}
-                          className="px-3 py-1.5 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-300 rounded-sm hover:bg-red-100 transition-colors"
-                        >
-                          Eliminar mi perfil
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={async () => {
-                              setBusy(true);
-                              try {
-                                await onDeleteOwnProfile();
-                                onClose();
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-sm"
-                          >
-                            Confirmar baja
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteAccount(false)}
-                            className="px-2 py-1 text-[11px] text-[#173B43] underline"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setConfirmDeleteAccount(true)}
+                        className="px-3 py-1.5 text-[11px] font-semibold text-red-700 bg-red-50 border border-red-300 rounded-sm hover:bg-red-100 transition-colors cursor-pointer"
+                      >
+                        Eliminar la cuenta
+                      </button>
                     </div>
                   )}
                 </div>
@@ -891,6 +864,88 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
           )}
         </div>
       </div>
+
+      {/* Segundo cartel de confirmación permanente para dar de baja la cuenta */}
+      {confirmDeleteAccount && onDeleteOwnProfile && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-confirm-title"
+          className="fixed inset-0 z-[220] flex items-center justify-center bg-[#1F241F]/70 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !busy) {
+              setConfirmDeleteAccount(false);
+            }
+          }}
+        >
+          <div className="relative w-full max-w-md bg-[#FCFBF7] border-2 border-[#173B43] rounded-md overflow-hidden shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#173B43] text-[#FCFBF7]">
+              <div className="flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-[#D5BFA0] shrink-0" />
+                <h3
+                  id="delete-account-confirm-title"
+                  className="text-base font-serif-display font-semibold text-white"
+                >
+                  Dar de baja la cuenta
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmDeleteAccount(false)}
+                className="p-1 text-[#D5BFA0] hover:text-white rounded-sm hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+                aria-label="Cerrar confirmación"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-[#303638]">
+              <p className="text-sm font-bold text-[#173B43] leading-relaxed">
+                ¿Estás seguro de dar de baja a la cuenta?
+              </p>
+
+              <div className="p-3.5 bg-red-50 border border-red-200 rounded-sm text-xs text-red-900 space-y-1">
+                <p className="font-bold">Se eliminará permanentemente.</p>
+                <p className="leading-relaxed text-red-900/90">
+                  Se borrarán de la base de datos tu cuenta y todos tus registros asociados (perfil, publicaciones, favoritos, visitas, consultas, operaciones y reclamos). Esta acción no se puede deshacer.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#D5BFA0]">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmDeleteAccount(false)}
+                  className="px-4 py-2 text-xs font-bold text-[#173B43] bg-white border border-[#D5BFA0] rounded-sm hover:bg-[#F8F6F1] cursor-pointer disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const deleted = await onDeleteOwnProfile();
+                      setConfirmDeleteAccount(false);
+                      if (deleted !== false) {
+                        onClose();
+                      }
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {busy ? 'Eliminando cuenta...' : 'Eliminar permanentemente'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

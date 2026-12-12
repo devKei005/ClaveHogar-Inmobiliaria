@@ -42,6 +42,7 @@ import {
   getDocFromServer,
   updateDoc,
   deleteDoc,
+  writeBatch,
   onSnapshot,
   getDocs,
   getDocsFromServer,
@@ -1507,45 +1508,345 @@ export default function App() {
     }
   };
 
-  const handleDeleteOwnProfile = async () => {
-    if (!currentUser) return;
+  const handleDeleteOwnProfile = async (): Promise<boolean> => {
+    if (!currentUser) return false;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      notify(
+        'error',
+        'Sin conexión a internet',
+        'Necesitás conexión a internet para dar de baja tu cuenta de forma permanente.'
+      );
+      return false;
+    }
     const isOfficialDemo = Object.values(DEMO_ROLE_EMAILS).some(
       (m) => m.toLowerCase() === currentUser.email.toLowerCase()
     );
     if (isOfficialDemo) {
       notify('error', 'Acción no permitida', 'Las cuentas oficiales @clavehogar.com no pueden eliminarse.');
-      return;
+      return false;
     }
     const uidToDelete = currentUser.uid;
     const emailToDelete = currentUser.email.toLowerCase();
+
     try {
-      await deleteDoc(doc(db, 'app_users', uidToDelete));
-      // Eliminar también si existiera otro doc duplicado con el mismo correo
+      const userIdsToDelete = new Set<string>([uidToDelete]);
+      const deleteRefs = new Map<string, ReturnType<typeof doc>>();
+      const addDeleteRef = (col: string, id: string) => {
+        if (!id) return;
+        deleteRefs.set(`${col}/${id}`, doc(db, col, id));
+      };
+
+      addDeleteRef('app_users', uidToDelete);
+
+      // 1. Buscar otros documentos de usuario con el mismo correo
       if (emailToDelete) {
-        const dupSnap = await getDocsFromServer(
+        const dupUserSnap = await getDocsFromServer(
           query(collection(db, 'app_users'), where('email', '==', emailToDelete))
         ).catch(() => null);
-        if (dupSnap && !dupSnap.empty) {
-          for (const d of dupSnap.docs) {
-            await deleteDoc(doc(db, 'app_users', d.id)).catch(() => {});
-          }
+        if (dupUserSnap && !dupUserSnap.empty) {
+          dupUserSnap.docs.forEach((d) => {
+            const data = d.data() as Partial<UserProfile>;
+            if (data.uid) userIdsToDelete.add(data.uid);
+            userIdsToDelete.add(d.id);
+            addDeleteRef('app_users', d.id);
+          });
         }
       }
+
+      const targetUserIds = Array.from(userIdsToDelete);
+
+      // 2. Propiedades propias del usuario + desasignar si era agente en propiedades de terceros
+      const ownedPropertyIds = new Set<string>();
+      properties.forEach((p) => {
+        if (userIdsToDelete.has(p.ownerId)) {
+          ownedPropertyIds.add(p.id);
+          addDeleteRef('properties', p.id);
+        }
+      });
+
+      const agentUnassignProps: PropertyItem[] = properties.filter(
+        (p) =>
+          !userIdsToDelete.has(p.ownerId) &&
+          (userIdsToDelete.has(p.agentId || '') || userIdsToDelete.has(p.requestedAgentId || ''))
+      );
+
+      for (const uid of targetUserIds) {
+        const propSnap = await getDocsFromServer(
+          query(collection(db, 'properties'), where('ownerId', '==', uid))
+        ).catch(() => null);
+        if (propSnap && !propSnap.empty) {
+          propSnap.docs.forEach((d) => {
+            ownedPropertyIds.add(d.id);
+            addDeleteRef('properties', d.id);
+          });
+        }
+      }
+
+      // 3. Favoritos del usuario o vinculados a sus propiedades eliminadas
+      allFavorites.forEach((f) => {
+        if (userIdsToDelete.has(f.userId) || ownedPropertyIds.has(f.propertyId)) {
+          addDeleteRef('favorites', sanitizeId(`${f.userId}_${f.propertyId}`));
+        }
+      });
+      for (const uid of targetUserIds) {
+        const favSnap = await getDocsFromServer(
+          query(collection(db, 'favorites'), where('userId', '==', uid))
+        ).catch(() => null);
+        favSnap?.docs.forEach((d) => addDeleteRef('favorites', d.id));
+      }
+
+      // 4. Visitas, Consultas, Operaciones, Contratos, Reclamos y Notificaciones asociados
+      const collectByFields = async (
+        col: string,
+        fields: string[],
+        values: string[]
+      ) => {
+        for (const field of fields) {
+          for (const val of values) {
+            if (!val) continue;
+            const snap = await getDocsFromServer(
+              query(collection(db, col), where(field, '==', val))
+            ).catch(() => null);
+            snap?.docs.forEach((d) => addDeleteRef(col, d.id));
+          }
+        }
+      };
+
+      const ownedPropIdList = Array.from(ownedPropertyIds);
+
+      visits.forEach((v) => {
+        if (
+          userIdsToDelete.has(v.clientId) ||
+          userIdsToDelete.has(v.ownerId) ||
+          userIdsToDelete.has(v.agentId || '') ||
+          ownedPropertyIds.has(v.propertyId)
+        ) {
+          addDeleteRef('visits', v.id);
+        }
+      });
+      inquiries.forEach((i) => {
+        if (
+          userIdsToDelete.has(i.clientId) ||
+          userIdsToDelete.has(i.ownerId) ||
+          userIdsToDelete.has(i.agentId || '') ||
+          ownedPropertyIds.has(i.propertyId)
+        ) {
+          addDeleteRef('inquiries', i.id);
+        }
+      });
+      operations.forEach((o) => {
+        if (
+          userIdsToDelete.has(o.clientId) ||
+          userIdsToDelete.has(o.ownerId) ||
+          userIdsToDelete.has(o.agentId || '') ||
+          ownedPropertyIds.has(o.propertyId)
+        ) {
+          addDeleteRef('operations', o.id);
+        }
+      });
+      contracts.forEach((c) => {
+        if (
+          userIdsToDelete.has(c.clientId) ||
+          userIdsToDelete.has(c.ownerId) ||
+          userIdsToDelete.has(c.agentId || '') ||
+          ownedPropertyIds.has(c.propertyId)
+        ) {
+          addDeleteRef('contracts', c.id);
+        }
+      });
+      claims.forEach((cl) => {
+        if (
+          userIdsToDelete.has(cl.reporterId) ||
+          (emailToDelete && cl.reporterEmail?.toLowerCase() === emailToDelete)
+        ) {
+          addDeleteRef('claims', cl.id);
+        }
+      });
+      notifications.forEach((n) => {
+        if (
+          userIdsToDelete.has(n.userId) ||
+          (n.targetPropertyId && ownedPropertyIds.has(n.targetPropertyId))
+        ) {
+          addDeleteRef('notifications', n.id);
+        }
+      });
+
+      await Promise.all([
+        collectByFields('visits', ['clientId', 'ownerId', 'agentId'], targetUserIds),
+        collectByFields('inquiries', ['clientId', 'ownerId', 'agentId'], targetUserIds),
+        collectByFields('operations', ['clientId', 'ownerId', 'agentId'], targetUserIds),
+        collectByFields('contracts', ['clientId', 'ownerId', 'agentId'], targetUserIds),
+        collectByFields('claims', ['reporterId'], targetUserIds),
+        collectByFields('notifications', ['userId'], targetUserIds),
+        ...(ownedPropIdList.length > 0
+          ? [
+              collectByFields('favorites', ['propertyId'], ownedPropIdList),
+              collectByFields('visits', ['propertyId'], ownedPropIdList),
+              collectByFields('inquiries', ['propertyId'], ownedPropIdList),
+              collectByFields('operations', ['propertyId'], ownedPropIdList),
+              collectByFields('contracts', ['propertyId'], ownedPropIdList),
+            ]
+          : []),
+      ]);
+
+      // 5. Ejecutar borrado y desasignaciones en lotes en Firestore
+      const ops: Array<{ type: 'delete'; ref: ReturnType<typeof doc> } | { type: 'unassign'; prop: PropertyItem }> = [
+        ...Array.from(deleteRefs.values()).map((ref) => ({ type: 'delete' as const, ref })),
+        ...agentUnassignProps.map((prop) => ({ type: 'unassign' as const, prop })),
+      ];
+
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        const slice = ops.slice(i, i + CHUNK_SIZE);
+        for (const item of slice) {
+          if (item.type === 'delete') {
+            batch.delete(item.ref);
+          } else {
+            const p = item.prop;
+            const isAssigned = userIdsToDelete.has(p.agentId || '');
+            batch.update(doc(db, 'properties', p.id), {
+              ...(isAssigned ? { agentId: '', agentName: '' } : {}),
+              ...(userIdsToDelete.has(p.requestedAgentId || '')
+                ? { requestedAgentId: '', requestedAgentName: '' }
+                : {}),
+              ...(isAssigned ? { agentAssignmentStatus: 'sin_agente' } : {}),
+            });
+          }
+        }
+        await batch.commit();
+      }
+
+      // 6. Actualizar estado local y cachés del dispositivo
       setUsers((prev) => {
         const next = prev.filter(
-          (u) => u.uid !== uidToDelete && u.email.toLowerCase() !== emailToDelete
+          (u) => !userIdsToDelete.has(u.uid) && u.email.toLowerCase() !== emailToDelete
         );
         saveCachedUsers(next);
         return next;
       });
-      if (auth.currentUser && auth.currentUser.uid === uidToDelete) {
+      setProperties((prev) => {
+        const next = prev
+          .filter((p) => !ownedPropertyIds.has(p.id) && !userIdsToDelete.has(p.ownerId))
+          .map((p) => {
+            const isAssigned = userIdsToDelete.has(p.agentId || '');
+            const isRequested = userIdsToDelete.has(p.requestedAgentId || '');
+            if (!isAssigned && !isRequested) return p;
+            return {
+              ...p,
+              ...(isAssigned ? { agentId: '', agentName: '', agentAssignmentStatus: 'sin_agente' as const } : {}),
+              ...(isRequested ? { requestedAgentId: '', requestedAgentName: '' } : {}),
+            };
+          });
+        saveCachedProperties(next);
+        return next;
+      });
+      setAllFavorites((prev) =>
+        prev.filter((f) => !userIdsToDelete.has(f.userId) && !ownedPropertyIds.has(f.propertyId))
+      );
+      setVisits((prev) =>
+        prev.filter(
+          (v) =>
+            !userIdsToDelete.has(v.clientId) &&
+            !userIdsToDelete.has(v.ownerId) &&
+            !userIdsToDelete.has(v.agentId || '') &&
+            !ownedPropertyIds.has(v.propertyId)
+        )
+      );
+      setInquiries((prev) =>
+        prev.filter(
+          (i) =>
+            !userIdsToDelete.has(i.clientId) &&
+            !userIdsToDelete.has(i.ownerId) &&
+            !userIdsToDelete.has(i.agentId || '') &&
+            !ownedPropertyIds.has(i.propertyId)
+        )
+      );
+      setOperations((prev) =>
+        prev.filter(
+          (o) =>
+            !userIdsToDelete.has(o.clientId) &&
+            !userIdsToDelete.has(o.ownerId) &&
+            !userIdsToDelete.has(o.agentId || '') &&
+            !ownedPropertyIds.has(o.propertyId)
+        )
+      );
+      setContracts((prev) =>
+        prev.filter(
+          (c) =>
+            !userIdsToDelete.has(c.clientId) &&
+            !userIdsToDelete.has(c.ownerId) &&
+            !userIdsToDelete.has(c.agentId || '') &&
+            !ownedPropertyIds.has(c.propertyId)
+        )
+      );
+      setClaims((prev) =>
+        prev.filter(
+          (cl) =>
+            !userIdsToDelete.has(cl.reporterId) &&
+            (!emailToDelete || cl.reporterEmail?.toLowerCase() !== emailToDelete)
+        )
+      );
+      setNotifications((prev) =>
+        prev.filter(
+          (n) =>
+            !userIdsToDelete.has(n.userId) &&
+            !(n.targetPropertyId && ownedPropertyIds.has(n.targetPropertyId))
+        )
+      );
+      setComparedByUser((prev) => {
+        const next = { ...prev };
+        targetUserIds.forEach((uid) => {
+          delete next[uid];
+        });
+        return next;
+      });
+      setSelectedProperty((prev) =>
+        prev && (ownedPropertyIds.has(prev.id) || userIdsToDelete.has(prev.ownerId)) ? null : prev
+      );
+
+      try {
+        localStorage.removeItem('clavehogar_active_session');
+        targetUserIds.forEach((uid) => {
+          localStorage.removeItem(`clavehogar_ai_chat_history_user_${uid}`);
+          localStorage.removeItem(`clavehogar_ai_chat_criteria_user_${uid}`);
+        });
+        const rawAvatars = localStorage.getItem('clavehogar_user_avatars');
+        if (rawAvatars) {
+          const map = JSON.parse(rawAvatars) as Record<string, string>;
+          targetUserIds.forEach((uid) => {
+            delete map[uid];
+          });
+          localStorage.setItem('clavehogar_user_avatars', JSON.stringify(map));
+        }
+      } catch {
+        // ignore
+      }
+
+      if (auth.currentUser && userIdsToDelete.has(auth.currentUser.uid)) {
         await auth.currentUser.delete().catch(() => {});
       }
-      await handleLogout();
-      notify('info', 'Perfil eliminado', 'Tus datos personales fueron eliminados correctamente.');
+
+      isDemoSessionRef.current = false;
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore
+      }
+      setCurrentUser(null);
+      setIsSideMenuOpen(false);
+      setShowNotifDropdown(false);
+      setActiveSection('catalogo');
+      notify(
+        'info',
+        'Cuenta eliminada permanentemente',
+        'Tu cuenta y todos tus registros fueron borrados de la base de datos.'
+      );
+      return true;
     } catch (err) {
-      notify('error', 'Error al eliminar perfil', 'No se pudo eliminar tu cuenta.');
+      notify('error', 'Error al eliminar la cuenta', 'No se pudo completar la baja de tu cuenta.');
       handleFirestoreError(err, OperationType.DELETE, `app_users/${uidToDelete}`);
+      return false;
     }
   };
 
@@ -3484,7 +3785,7 @@ export default function App() {
   );
 
   return (
-    <div className={activeSection === 'buscador_ia' ? "fixed inset-0 flex flex-col bg-[#FCFBF7] text-[#1F241F] overflow-hidden" : "min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F241F]"}>
+    <div className={activeSection === 'buscador_ia' ? "fixed inset-0 h-[100dvh] flex flex-col bg-[#FCFBF7] text-[#1F241F] overflow-hidden" : "min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F241F]"}>
       {/* =====================================================================
           TOAST NOTIFICATIONS (Arriba y compacto en celular; abajo a la derecha en tablet/PC)
          ===================================================================== */}
@@ -3544,7 +3845,11 @@ export default function App() {
       {/* =====================================================================
           MINIMALIST ARCHITECTURAL HEADER WITH INTEGRATED HAMBURGER MENU
          ===================================================================== */}
-      <header className="site-header sticky top-0 z-40 bg-[#F8F6F1]/95 backdrop-blur-md border-b border-[#D5BFA0]">
+      <header
+        className={`site-header sticky top-0 z-40 bg-[#F8F6F1]/95 backdrop-blur-md border-b border-[#D5BFA0] ${
+          activeSection === 'buscador_ia' ? 'hidden sm:block' : ''
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Hamburger Menu Button + Brand Wordmark */}
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -3931,7 +4236,7 @@ export default function App() {
       <main
         className={
           activeSection === 'buscador_ia'
-            ? 'flex-1 min-h-0 flex flex-col overflow-hidden pb-14 lg:pb-0'
+            ? 'flex-1 min-h-0 flex flex-col overflow-hidden sm:pb-14 lg:pb-0'
             : 'flex-1 pb-16 lg:pb-0'
         }
       >
@@ -4632,7 +4937,9 @@ export default function App() {
       {/* Mobile App Bottom Tab Navigation (fija en celular y tablet <lg en todas las secciones) */}
       <nav
         aria-label="Navegación móvil"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#F8F6F1]/95 backdrop-blur-md border-t border-[#D5BFA0] shadow-[0_-4px_20px_rgba(23,59,67,0.08)]"
+        className={`${
+          activeSection === 'buscador_ia' ? 'hidden sm:block lg:hidden' : 'lg:hidden'
+        } fixed bottom-0 left-0 right-0 z-30 bg-[#F8F6F1]/95 backdrop-blur-md border-t border-[#D5BFA0] shadow-[0_-4px_20px_rgba(23,59,67,0.08)]`}
       >
         <div className="grid grid-cols-4 h-14 items-center max-w-xl mx-auto">
           <button
