@@ -3867,7 +3867,7 @@ export default function App() {
               onClick={() => setActiveSection('catalogo')}
               className="text-left cursor-pointer group min-w-0"
             >
-              <span className="text-lg sm:text-xl font-serif-display font-normal tracking-tight text-[#303638] block leading-none truncate">
+              <span className="text-base sm:text-xl font-serif-display font-normal tracking-tight text-[#303638] block leading-none truncate">
                 ClaveHogar
               </span>
               <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.12em] sm:tracking-[0.2em] font-medium text-[#303638]/70 block mt-0.5 truncate">
@@ -4058,10 +4058,10 @@ export default function App() {
             <div className="space-y-5">
               <div className="flex items-center justify-between border-b border-[#D5BFA0] pb-4">
                 <div>
-                  <span className="text-xl font-serif-display font-semibold text-[#173B43] block">
+                  <span className="text-xl font-serif-display font-semibold text-[#173B43] block leading-tight">
                     ClaveHogar
                   </span>
-                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#B86F52]">
+                  <span className="text-[10px] uppercase tracking-[0.2em] text-[#B86F52] block">
                     Navegación General
                   </span>
                 </div>
