@@ -301,7 +301,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     : false;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F241F]/60 p-3 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-[#1F241F]/60 p-3 sm:p-4 overflow-y-auto">
       <div className="relative w-full max-w-md bg-[#FCFBF7] border border-[#D5BFA0] rounded-md overflow-hidden my-4 sm:my-8 max-h-[92dvh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5 bg-[#173B43] text-[#FCFBF7] shrink-0">

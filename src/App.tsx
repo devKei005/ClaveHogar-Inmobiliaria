@@ -1002,6 +1002,8 @@ export default function App() {
   // AUTHENTICATION & ROLE HANDLERS
   // ============================================================================
   const openAuthModal = (mode: AuthModalMode) => {
+    setIsSideMenuOpen(false);
+    setShowNotifDropdown(false);
     setAuthModalMode(mode);
     setIsAuthModalOpen(true);
   };
