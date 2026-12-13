@@ -55,6 +55,15 @@ service cloud.firestore {
       allow delete: if isValidId(favoriteId);
     }
 
+    // Comparisons collection (cross-device property comparisons per user)
+    match /comparisons/{comparisonId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(comparisonId)
+        && incoming().userId is string && incoming().userId.size() >= 1 && incoming().userId.size() <= 128
+        && incoming().propertyId is string && incoming().propertyId.size() >= 1 && incoming().propertyId.size() <= 128;
+      allow delete: if isValidId(comparisonId);
+    }
+
     // Visits collection
     match /visits/{visitId} {
       allow get, list: if true;

@@ -48,6 +48,7 @@ import {
   getDocsFromServer,
   query,
   where,
+  limit,
 } from 'firebase/firestore';
 
 import {
@@ -211,6 +212,24 @@ function saveCachedProperties(propList: PropertyItem[]) {
   }
 }
 
+const COMPARE_GUEST_STORAGE_KEY = 'clavehogar_compared_guest';
+const COMPARE_USER_CACHE_PREFIX = 'clavehogar_compared_user_';
+
+function loadLocalComparedIds(storageKey: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return Array.from(
+      new Set(parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+    ).slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [activeSection, setActiveSection] = useState<MainSection>('catalogo');
   const [activeSubView, setActiveSubView] = useState<WorkspaceSubView>('cliente_favoritos');
@@ -254,7 +273,10 @@ export default function App() {
   // Core Entities state (synced with Firestore)
   const [properties, setProperties] = useState<PropertyItem[]>(() => getCachedProperties());
   const [allFavorites, setAllFavorites] = useState<{ userId: string; propertyId: string }[]>([]);
-  const [comparedByUser, setComparedByUser] = useState<Record<string, string[]>>({});
+  const [guestComparedIds, setGuestComparedIds] = useState<string[]>(() =>
+    loadLocalComparedIds(COMPARE_GUEST_STORAGE_KEY)
+  );
+  const [userComparedIds, setUserComparedIds] = useState<string[]>([]);
   const [visits, setVisits] = useState<VisitItem[]>(INITIAL_VISITS);
   const [inquiries, setInquiries] = useState<InquiryItem[]>(INITIAL_INQUIRIES);
   const [operations, setOperations] = useState<OperationItem[]>(INITIAL_OPERATIONS);
@@ -312,11 +334,72 @@ export default function App() {
     );
   }, [allFavorites, currentUser]);
 
-  const compareScopeKey = currentUser?.uid || 'guest';
+  const rawComparedIds = currentUser ? userComparedIds : guestComparedIds;
   const comparedIds = useMemo(
-    () => comparedByUser[compareScopeKey] || [],
-    [comparedByUser, compareScopeKey]
+    () => rawComparedIds.filter((id) => properties.some((p) => p.id === id)),
+    [rawComparedIds, properties]
   );
+
+  // Persist guest comparisons locally on this device
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_GUEST_STORAGE_KEY, JSON.stringify(guestComparedIds));
+    } catch {
+      // ignore
+    }
+  }, [guestComparedIds]);
+
+  // Sync logged-in user comparisons across devices in real time via Firestore
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) {
+      setUserComparedIds([]);
+      return;
+    }
+
+    setUserComparedIds(loadLocalComparedIds(`${COMPARE_USER_CACHE_PREFIX}${uid}`));
+
+    let active = true;
+    const compQuery = query(
+      collection(db, 'comparisons'),
+      where('userId', '==', uid),
+      limit(20)
+    );
+    const unsub = onSnapshot(
+      compQuery,
+      (snap) => {
+        if (!active) return;
+        const nextIds = Array.from(
+          new Set(
+            snap.docs
+              .map(
+                (d) =>
+                  d.data() as {
+                    userId?: string;
+                    propertyId?: string;
+                    createdAtIso?: string;
+                  }
+              )
+              .sort((a, b) => (a.createdAtIso || '').localeCompare(b.createdAtIso || ''))
+              .map((item) => item.propertyId)
+              .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+          )
+        ).slice(0, 4);
+        setUserComparedIds(nextIds);
+        try {
+          localStorage.setItem(`${COMPARE_USER_CACHE_PREFIX}${uid}`, JSON.stringify(nextIds));
+        } catch {
+          // ignore
+        }
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'comparisons')
+    );
+
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [currentUser?.uid]);
 
   const notify = (type: 'success' | 'error' | 'info', title: string, description?: string) => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -1697,6 +1780,7 @@ export default function App() {
       });
 
       await Promise.all([
+        collectByFields('comparisons', ['userId'], targetUserIds),
         collectByFields('visits', ['clientId', 'ownerId', 'agentId'], targetUserIds),
         collectByFields('inquiries', ['clientId', 'ownerId', 'agentId'], targetUserIds),
         collectByFields('operations', ['clientId', 'ownerId', 'agentId'], targetUserIds),
@@ -1706,6 +1790,7 @@ export default function App() {
         ...(ownedPropIdList.length > 0
           ? [
               collectByFields('favorites', ['propertyId'], ownedPropIdList),
+              collectByFields('comparisons', ['propertyId'], ownedPropIdList),
               collectByFields('visits', ['propertyId'], ownedPropIdList),
               collectByFields('inquiries', ['propertyId'], ownedPropIdList),
               collectByFields('operations', ['propertyId'], ownedPropIdList),
@@ -1819,13 +1904,7 @@ export default function App() {
             !(n.targetPropertyId && ownedPropertyIds.has(n.targetPropertyId))
         )
       );
-      setComparedByUser((prev) => {
-        const next = { ...prev };
-        targetUserIds.forEach((uid) => {
-          delete next[uid];
-        });
-        return next;
-      });
+      setUserComparedIds([]);
       setSelectedProperty((prev) =>
         prev && (ownedPropertyIds.has(prev.id) || userIdsToDelete.has(prev.ownerId)) ? null : prev
       );
@@ -1835,6 +1914,7 @@ export default function App() {
         targetUserIds.forEach((uid) => {
           localStorage.removeItem(`clavehogar_ai_chat_history_user_${uid}`);
           localStorage.removeItem(`clavehogar_ai_chat_criteria_user_${uid}`);
+          localStorage.removeItem(`${COMPARE_USER_CACHE_PREFIX}${uid}`);
         });
         const rawAvatars = localStorage.getItem('clavehogar_user_avatars');
         if (rawAvatars) {
@@ -1912,26 +1992,123 @@ export default function App() {
     }
   };
 
-  const handleToggleCompare = (propertyId: string) => {
-    setComparedByUser((prev) => {
-      const currentList = prev[compareScopeKey] || [];
-      if (currentList.includes(propertyId)) {
+  const handleToggleCompare = async (propertyId: string) => {
+    const isCurrentlyCompared = comparedIds.includes(propertyId);
+
+    if (!currentUser) {
+      if (isCurrentlyCompared) {
+        setGuestComparedIds((prev) => prev.filter((id) => id !== propertyId));
         notify('info', 'Quitada del comparador', 'Se retiró la propiedad de tu tabla comparativa.');
-        return {
-          ...prev,
-          [compareScopeKey]: currentList.filter((id) => id !== propertyId),
-        };
+        return;
       }
-      if (currentList.length >= 4) {
+      if (comparedIds.length >= 4) {
         notify('error', 'Límite de comparación alcanzado', 'Podés comparar hasta 4 propiedades en simultáneo.');
-        return prev;
+        return;
       }
+      setGuestComparedIds((prev) => (prev.includes(propertyId) ? prev : [...prev, propertyId]));
       notify('success', 'Agregada al comparador', 'Abrí la sección Comparador para contrastar características.');
-      return {
-        ...prev,
-        [compareScopeKey]: [...currentList, propertyId],
-      };
-    });
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      notify(
+        'error',
+        'Sin conexión a internet',
+        'Necesitás conexión a internet para guardar o modificar tus comparaciones.'
+      );
+      return;
+    }
+
+    const uid = currentUser.uid;
+    const compDocId = sanitizeId(`${uid}_${propertyId}`);
+
+    if (isCurrentlyCompared) {
+      const nextIds = userComparedIds.filter((id) => id !== propertyId);
+      setUserComparedIds(nextIds);
+      try {
+        localStorage.setItem(`${COMPARE_USER_CACHE_PREFIX}${uid}`, JSON.stringify(nextIds));
+      } catch {
+        // ignore
+      }
+      try {
+        await deleteDoc(doc(db, 'comparisons', compDocId));
+        notify('info', 'Quitada del comparador', 'Se retiró la propiedad de tu tabla comparativa.');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `comparisons/${compDocId}`);
+      }
+      return;
+    }
+
+    if (comparedIds.length >= 4) {
+      notify('error', 'Límite de comparación alcanzado', 'Podés comparar hasta 4 propiedades en simultáneo.');
+      return;
+    }
+
+    const nextIds = userComparedIds.includes(propertyId)
+      ? userComparedIds
+      : [...userComparedIds, propertyId];
+    setUserComparedIds(nextIds);
+    try {
+      localStorage.setItem(`${COMPARE_USER_CACHE_PREFIX}${uid}`, JSON.stringify(nextIds));
+    } catch {
+      // ignore
+    }
+    try {
+      await setDoc(doc(db, 'comparisons', compDocId), {
+        userId: uid,
+        propertyId,
+        createdAtIso: new Date().toISOString(),
+      });
+      notify('success', 'Agregada al comparador', 'Abrí la sección Comparador para contrastar características.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `comparisons/${compDocId}`);
+    }
+  };
+
+  const handleClearCompare = async () => {
+    if (!currentUser) {
+      setGuestComparedIds([]);
+      notify('info', 'Comparador limpiado', 'Se quitaron todas las propiedades del comparador.');
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      notify(
+        'error',
+        'Sin conexión a internet',
+        'Necesitás conexión a internet para limpiar tus comparaciones guardadas.'
+      );
+      return;
+    }
+
+    const uid = currentUser.uid;
+    const previousIds = [...userComparedIds];
+    setUserComparedIds([]);
+    try {
+      localStorage.setItem(`${COMPARE_USER_CACHE_PREFIX}${uid}`, JSON.stringify([]));
+    } catch {
+      // ignore
+    }
+
+    try {
+      const snap = await getDocs(
+        query(collection(db, 'comparisons'), where('userId', '==', uid), limit(20))
+      );
+      const docIdsToDelete = new Set<string>(snap.docs.map((d) => d.id));
+      previousIds.forEach((propId) => {
+        docIdsToDelete.add(sanitizeId(`${uid}_${propId}`));
+      });
+      if (docIdsToDelete.size > 0) {
+        const batch = writeBatch(db);
+        docIdsToDelete.forEach((docId) => {
+          batch.delete(doc(db, 'comparisons', docId));
+        });
+        await batch.commit();
+      }
+      notify('info', 'Comparador limpiado', 'Se quitaron todas las propiedades del comparador.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `comparisons/${uid}`);
+    }
   };
 
   const handleSaveProperty = async (
@@ -2149,7 +2326,17 @@ export default function App() {
 
     try {
       await deleteDoc(doc(db, 'properties', propertyId));
+      const staleComparisons = await getDocs(
+        query(collection(db, 'comparisons'), where('propertyId', '==', propertyId))
+      ).catch(() => null);
+      if (staleComparisons && !staleComparisons.empty) {
+        const batch = writeBatch(db);
+        staleComparisons.docs.forEach((d) => batch.delete(d.ref));
+        await batch.commit().catch(() => {});
+      }
       setProperties((prev) => prev.filter((p) => p.id !== propertyId));
+      setUserComparedIds((prev) => prev.filter((id) => id !== propertyId));
+      setGuestComparedIds((prev) => prev.filter((id) => id !== propertyId));
       if (selectedProperty?.id === propertyId) {
         setSelectedProperty(null);
       }
@@ -4757,9 +4944,7 @@ export default function App() {
             comparedProperties={comparedProperties}
             allFeatures={activeFeatures}
             onRemoveFromCompare={handleToggleCompare}
-            onClearCompare={() =>
-              setComparedByUser((prev) => ({ ...prev, [compareScopeKey]: [] }))
-            }
+            onClearCompare={handleClearCompare}
             onSelectProperty={(prop) => setSelectedProperty(prop)}
             onGoToCatalog={() => setActiveSection('catalogo')}
           />

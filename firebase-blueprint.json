@@ -169,6 +169,17 @@
         "createdAtIso": { "type": "string" }
       },
       "required": ["userId", "title"]
+    },
+    "Comparison": {
+      "title": "Comparison",
+      "description": "Saved property comparison selection for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "propertyId": { "type": "string", "maxLength": 128 },
+        "createdAtIso": { "type": "string" }
+      },
+      "required": ["userId", "propertyId"]
     }
   },
   "firestore": {
@@ -207,6 +218,10 @@
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
       "description": "User alerts and notifications."
+    },
+    "/comparisons/{comparisonId}": {
+      "schema": { "$ref": "#/entities/Comparison" },
+      "description": "User compared property selections synced across devices."
     }
   }
 }
