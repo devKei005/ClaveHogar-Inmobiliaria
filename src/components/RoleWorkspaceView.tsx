@@ -3858,68 +3858,68 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
           </div>
 
           {/* Métricas Principales */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
             {/* 1. Total de Inmuebles */}
-            <div className="p-5 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm space-y-2">
-              <div className="text-xs uppercase tracking-wider font-semibold text-[#173B43]/75">
+            <div className="min-w-0 p-3.5 sm:p-5 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm space-y-1.5 sm:space-y-2">
+              <div className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-[#173B43]/75 leading-snug">
                 Total Inmuebles
               </div>
-              <div className="text-3xl font-bold font-tabular text-[#1F241F]">
+              <div className="text-2xl sm:text-3xl font-bold font-tabular text-[#1F241F]">
                 {allProperties.length}
               </div>
-              <div className="text-xs text-[#173B43]/70 flex flex-wrap gap-1.5 pt-1">
+              <div className="text-[11px] sm:text-xs text-[#173B43]/70 flex flex-wrap gap-1.5 pt-0.5 sm:pt-1 leading-snug">
                 <span>Total registrados</span>
               </div>
             </div>
 
             {/* 2. Activas en Catálogo */}
-            <div className="p-5 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm space-y-2">
-              <div className="text-xs uppercase tracking-wider font-semibold text-[#173B43]">
+            <div className="min-w-0 p-3.5 sm:p-5 bg-[#F8F6F1] border border-[#D5BFA0] rounded-sm space-y-1.5 sm:space-y-2">
+              <div className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-[#173B43] leading-snug">
                 Activas / Disponibles
               </div>
-              <div className="text-3xl font-bold font-tabular text-[#173B43]">
+              <div className="text-2xl sm:text-3xl font-bold font-tabular text-[#173B43]">
                 {allProperties.filter((p) => p.publicationStatus === 'aprobada' && p.availability !== 'alquilada' && p.availability !== 'vendida').length}
               </div>
-              <div className="text-xs text-[#173B43]">
+              <div className="text-[11px] sm:text-xs text-[#173B43] leading-snug">
                 Aprobadas y visibles para búsqueda.
               </div>
             </div>
 
             {/* 3. Concretadas / Finalizadas */}
-            <div className="p-5 bg-blue-50 border border-blue-300 rounded-sm space-y-2">
-              <div className="text-xs uppercase tracking-wider font-semibold text-blue-900">
+            <div className="min-w-0 p-3.5 sm:p-5 bg-blue-50 border border-blue-300 rounded-sm space-y-1.5 sm:space-y-2">
+              <div className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-blue-900 leading-snug">
                 Concretadas (Alquiladas / Vendidas)
               </div>
-              <div className="text-3xl font-bold font-tabular text-blue-900">
+              <div className="text-2xl sm:text-3xl font-bold font-tabular text-blue-900">
                 {allProperties.filter((p) => p.availability === 'alquilada' || p.availability === 'vendida').length}
               </div>
-              <div className="text-xs text-blue-800">
+              <div className="text-[11px] sm:text-xs text-blue-800 leading-snug">
                 Operaciones cerradas y firmadas.
               </div>
             </div>
 
             {/* 4. Pendientes de Moderación */}
-            <div className="p-5 bg-amber-50 border border-amber-300 rounded-sm space-y-2">
-              <div className="text-xs uppercase tracking-wider font-semibold text-amber-900">
+            <div className="min-w-0 p-3.5 sm:p-5 bg-amber-50 border border-amber-300 rounded-sm space-y-1.5 sm:space-y-2">
+              <div className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-amber-900 leading-snug">
                 Pendientes
               </div>
-              <div className="text-3xl font-bold font-tabular text-amber-900">
+              <div className="text-2xl sm:text-3xl font-bold font-tabular text-amber-900">
                 {adminPendingActionProperties.length}
               </div>
-              <div className="text-xs text-amber-800">
+              <div className="text-[11px] sm:text-xs text-amber-800 leading-snug">
                 En revisión o asignación requerida.
               </div>
             </div>
 
             {/* 5. Rechazadas */}
-            <div className="p-5 bg-rose-50 border border-rose-300 rounded-sm space-y-2">
-              <div className="text-xs uppercase tracking-wider font-semibold text-rose-900">
+            <div className="min-w-0 p-3.5 sm:p-5 bg-rose-50 border border-rose-300 rounded-sm space-y-1.5 sm:space-y-2">
+              <div className="text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-rose-900 leading-snug">
                 Rechazadas
               </div>
-              <div className="text-3xl font-bold font-tabular text-rose-900">
+              <div className="text-2xl sm:text-3xl font-bold font-tabular text-rose-900">
                 {allProperties.filter((p) => p.publicationStatus === 'rechazada').length}
               </div>
-              <div className="text-xs text-rose-800">
+              <div className="text-[11px] sm:text-xs text-rose-800 leading-snug">
                 Devueltas para corrección.
               </div>
             </div>

@@ -435,18 +435,6 @@ export const AIChatAssistant: React.FC<AIChatAssistantProps> = ({
         </div>
       </header>
 
-      {!isOnline && (
-        <div
-          role="status"
-          className="bg-amber-50 border-b border-amber-300 text-amber-950 px-3 sm:px-8 py-2 text-[11px] sm:text-xs flex items-center gap-2 shrink-0"
-        >
-          <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          <span>
-            <strong>Chat con IA sin conexión:</strong> necesitás conexión a internet para hacer nuevas consultas a Clara. Tu historial previo sigue disponible.
-          </span>
-        </div>
-      )}
-
       {/* 2. Barra de Preferencias Recordadas (Full-Width, compacta) */}
       {hasActiveCriteria && (
         <div className="bg-[#F8F6F1] border-b border-[#D5BFA0] px-3 sm:px-8 py-2 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0 max-h-24 overflow-y-auto animate-fade-slide">

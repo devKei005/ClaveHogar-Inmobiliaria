@@ -275,6 +275,8 @@ export default function App() {
   const [isDeletingProperty, setIsDeletingProperty] = useState(false);
   const [isPropertyFormOpen, setIsPropertyFormOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<PropertyItem | null>(null);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Search, Filters & Sort
   const [searchQuery, setSearchQuery] = useState('');
@@ -1428,23 +1430,46 @@ export default function App() {
     );
   };
 
-  const handleLogout = async () => {
-    isDemoSessionRef.current = false;
-    try {
-      localStorage.removeItem('clavehogar_active_session');
-    } catch {
-      // ignore
-    }
-    try {
-      await signOut(auth);
-    } catch {
-      // ignore
-    }
-    setCurrentUser(null);
+  const requestLogout = () => {
     setIsSideMenuOpen(false);
     setShowNotifDropdown(false);
-    setActiveSection('catalogo');
-    notify('info', 'Sesión cerrada correctamente', 'Has salido de tu cuenta.');
+    setIsLogoutConfirmOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isLogoutConfirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isLoggingOut) {
+        setIsLogoutConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isLogoutConfirmOpen, isLoggingOut]);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      isDemoSessionRef.current = false;
+      try {
+        localStorage.removeItem('clavehogar_active_session');
+      } catch {
+        // ignore
+      }
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore
+      }
+      setCurrentUser(null);
+      setIsSideMenuOpen(false);
+      setShowNotifDropdown(false);
+      setIsLogoutConfirmOpen(false);
+      setActiveSection('catalogo');
+      notify('info', 'Sesión cerrada correctamente', 'Has salido de tu cuenta.');
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const handleEnableOwnerRole = async () => {
@@ -4013,9 +4038,10 @@ export default function App() {
                 {/* Logout Button */}
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  onClick={requestLogout}
                   className="p-2 sm:p-2.5 min-h-[40px] min-w-[40px] flex items-center justify-center text-[#303638] hover:text-[#C87955] hover:bg-white border border-[#D5BFA0] rounded-xl transition-colors cursor-pointer shadow-2xs"
                   title="Cerrar sesión"
+                  aria-label="Cerrar sesión"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -4219,8 +4245,8 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#B86F52] hover:bg-[#F8F6F1] rounded-sm"
+                  onClick={requestLogout}
+                  className="w-full text-left px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-[#B86F52] hover:bg-[#F8F6F1] rounded-sm cursor-pointer"
                 >
                   Cerrar sesión
                 </button>
@@ -4933,6 +4959,78 @@ export default function App() {
         onEnableOwnerRole={handleEnableOwnerRole}
         onQuickRoleLogin={handleQuickRoleLogin}
       />
+
+      {/* Responsive Logout Confirmation Modal */}
+      {isLogoutConfirmOpen && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          aria-describedby="logout-confirm-desc"
+          className="fixed inset-0 z-[210] flex items-center justify-center bg-[#1F241F]/65 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !isLoggingOut) {
+              setIsLogoutConfirmOpen(false);
+            }
+          }}
+        >
+          <div className="relative w-full max-w-sm sm:max-w-md bg-[#FCFBF7] border border-[#D5BFA0] rounded-xl overflow-hidden shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-[#173B43] text-[#FCFBF7]">
+              <div className="flex items-center gap-2 min-w-0">
+                <LogOut className="w-4 h-4 text-[#D5BFA0] shrink-0" />
+                <h3
+                  id="logout-confirm-title"
+                  className="text-base font-serif-display font-semibold text-white truncate"
+                >
+                  Cerrar sesión
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => setIsLogoutConfirmOpen(false)}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#D5BFA0] hover:text-white rounded-md hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50"
+                aria-label="Cancelar y cerrar confirmación"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 space-y-4 text-[#303638]">
+              <div className="space-y-1.5">
+                <p
+                  id="logout-confirm-desc"
+                  className="text-sm sm:text-base font-semibold text-[#173B43] leading-snug"
+                >
+                  ¿Estás seguro de cerrar sesión?
+                </p>
+                <p className="text-xs text-[#303638]/80 leading-relaxed">
+                  Si confirmás, saldrás de tu cuenta actual y podrás volver a ingresar cuando quieras.
+                </p>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-[#D5BFA0]">
+                <button
+                  type="button"
+                  disabled={isLoggingOut}
+                  onClick={() => setIsLogoutConfirmOpen(false)}
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold text-[#173B43] bg-white border border-[#D5BFA0] rounded-lg hover:bg-[#F8F6F1] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#173B43] hover:bg-[#122e35] rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {isLoggingOut ? 'Cerrando sesión...' : 'Sí, cerrar sesión'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile App Bottom Tab Navigation (fija en celular y tablet <lg en todas las secciones) */}
       <nav
