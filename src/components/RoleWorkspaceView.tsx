@@ -2258,18 +2258,18 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                         <p className="text-amber-950/90 font-medium">
                           {op.counterOffer.conditions}
                         </p>
-                        <div className="pt-2 flex flex-wrap items-center gap-2">
+                        <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
                           <button
                             type="button"
                             onClick={() => onUpdateOperation(op.id, 'aceptada')}
-                            className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer"
+                            className="px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer flex items-center justify-center text-center leading-tight"
                           >
                             Aceptar Contrapropuesta
                           </button>
                           <button
                             type="button"
                             onClick={() => onUpdateOperation(op.id, 'rechazada')}
-                            className="px-3.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer"
+                            className="px-2.5 sm:px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer flex items-center justify-center text-center leading-tight"
                           >
                             Rechazar
                           </button>
@@ -3727,17 +3727,23 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                     )}
 
                     {/* Status-specific Action Buttons */}
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D5BFA0]/70">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 pt-2 border-t border-[#D5BFA0]/70">
                       <button
                         type="button"
                         onClick={() => prop && onSelectProperty(prop)}
-                        className="px-3.5 py-2 text-xs font-bold text-[#173B43] bg-[#F8F6F1] border border-[#D5BFA0] hover:bg-[#D5BFA0]/40 rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className={`${
+                          !(op.status !== 'concretada' && isPropConcretada) &&
+                          (op.status === 'pendiente' || op.status === 'solicitada' || op.status === 'en_negociacion') &&
+                          !(op.counterOffer && (op.counterOffer.proposedBy === 'propietario' || op.counterOffer.proposedBy === 'agente'))
+                            ? ''
+                            : 'col-span-2 sm:col-span-1'
+                        } px-2.5 sm:px-3.5 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs font-bold text-[#173B43] bg-[#F8F6F1] border border-[#D5BFA0] hover:bg-[#D5BFA0]/40 rounded-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-xs text-center leading-tight`}
                       >
-                        <Eye className="w-3.5 h-3.5 text-[#B86F52]" />
+                        <Eye className="w-3.5 h-3.5 text-[#B86F52] shrink-0" />
                         <span>Ver Ficha</span>
                       </button>
                       {op.status !== 'concretada' && isPropConcretada ? (
-                        <div className="w-full p-3 bg-amber-50 border border-amber-300 rounded-sm text-xs text-amber-900 flex items-center gap-2">
+                        <div className="col-span-2 sm:w-full p-3 bg-amber-50 border border-amber-300 rounded-sm text-xs text-amber-900 flex items-center gap-2">
                           <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
                           <span className="font-semibold">
                             No se permite realizar estas acciones porque la propiedad ya está concretada.
@@ -3748,7 +3754,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                           {(op.status === 'pendiente' || op.status === 'solicitada' || op.status === 'en_negociacion') && (
                             <>
                               {op.counterOffer && (op.counterOffer.proposedBy === 'propietario' || op.counterOffer.proposedBy === 'agente') ? (
-                                <div className="w-full p-3 bg-amber-50 border border-amber-300 rounded-sm text-xs text-amber-900 flex items-center gap-2">
+                                <div className="col-span-2 sm:w-full p-3 bg-amber-50 border border-amber-300 rounded-sm text-xs text-amber-900 flex items-center gap-2">
                                   <Clock className="w-4 h-4 text-amber-700 shrink-0" />
                                   <span className="font-semibold">
                                     Contrapropuesta enviada al cliente: esperando la respuesta y decisión del cliente.
@@ -3758,51 +3764,51 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onUpdateOperation(op.id, 'aceptada')}
-                                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer inline-flex items-center gap-1.5"
+                                  className="px-2.5 sm:px-3.5 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-white bg-[#173B43] hover:bg-[#122e35] rounded-sm cursor-pointer flex sm:inline-flex items-center justify-center gap-1.5 text-center leading-tight"
                                 >
-                                  <Check className="w-3.5 h-3.5" />
-                                  Aceptar Propuesta
+                                  <Check className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Aceptar Propuesta</span>
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => setActiveCounterModalOp(op)}
-                                className="px-3.5 py-2 text-xs font-semibold text-amber-900 bg-amber-100 border border-amber-400 hover:bg-amber-200 rounded-sm cursor-pointer inline-flex items-center gap-1.5"
+                                className="px-2.5 sm:px-3.5 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-amber-900 bg-amber-100 border border-amber-400 hover:bg-amber-200 rounded-sm cursor-pointer flex sm:inline-flex items-center justify-center gap-1.5 text-center leading-tight"
                               >
-                                Proponer Otros Términos
+                                <span>Proponer Otros Términos</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onUpdateOperation(op.id, 'rechazada')}
-                                className="px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer inline-flex items-center gap-1"
+                                className="px-2.5 sm:px-3.5 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer flex sm:inline-flex items-center justify-center gap-1 text-center leading-tight"
                               >
-                                <X className="w-3.5 h-3.5" />
-                                Rechazar
+                                <X className="w-3.5 h-3.5 shrink-0" />
+                                <span>Rechazar</span>
                               </button>
                             </>
                           )}
 
                           {op.status === 'aceptada' && (
-                            <div className="flex flex-col gap-3 w-full">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="col-span-2 flex flex-col gap-3 w-full">
+                              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
                                 <span className="text-xs font-bold text-[#173B43] bg-[#D5BFA0]/30 px-3 py-1.5 rounded-sm border border-[#173B43]">
                                   Propuesta Aceptada · Condiciones Acordadas
                                 </span>
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
                                   <button
                                     type="button"
                                     onClick={() => onUpdateOperation(op.id, 'rechazada')}
-                                    className="px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer inline-flex items-center gap-1"
+                                    className="px-2.5 sm:px-3.5 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs font-semibold text-red-700 bg-red-50 border border-red-300 hover:bg-red-100 rounded-sm cursor-pointer flex sm:inline-flex items-center justify-center gap-1 text-center leading-tight"
                                   >
-                                    <X className="w-3.5 h-3.5" />
-                                    Rechazar
+                                    <X className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Rechazar</span>
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setActiveContractModalOp(op)}
-                                    className="px-4 py-2 text-xs uppercase tracking-wider font-semibold text-[#FCFBF7] bg-[#173B43] hover:bg-[#2c382d] rounded-sm transition-colors shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                                    className="px-2.5 sm:px-4 py-2 min-h-[42px] sm:min-h-0 text-[11px] sm:text-xs uppercase tracking-wider font-semibold text-[#FCFBF7] bg-[#173B43] hover:bg-[#2c382d] rounded-sm transition-colors shadow-xs flex sm:inline-flex items-center justify-center gap-1.5 cursor-pointer text-center leading-tight"
                                   >
-                                    Concretar Operación y Registrar Contrato →
+                                    <span>Concretar Operación y Registrar Contrato →</span>
                                   </button>
                                 </div>
                               </div>
@@ -3812,7 +3818,7 @@ export const RoleWorkspaceView: React.FC<RoleWorkspaceViewProps> = ({
                       )}
 
                       {op.status === 'concretada' && (
-                        <div className="w-full p-3.5 bg-[#F8F6F1] border-2 border-[#173B43] rounded-sm text-xs space-y-1">
+                        <div className="col-span-2 sm:w-full p-3.5 bg-[#F8F6F1] border-2 border-[#173B43] rounded-sm text-xs space-y-1">
                           <div className="font-bold text-[#173B43] font-tabular text-sm flex flex-wrap items-center justify-between gap-2">
                             <span>Operación Concretada · Contrato #{op.contractCode || relatedContract?.contractCode}</span>
                             <span className="uppercase text-[10px] bg-[#D5BFA0]/55 text-[#173B43] px-2 py-0.5 rounded-sm font-semibold">
